@@ -1,89 +1,110 @@
-* [Broadcast Communication](#Broadcast-Communication)
-  * [Overview](#Overview)
-  * [Broadcast topic](#Broadcast-topic)
-  * [Running demo](#Running-demo)
-    * [Entering parameters for authenticating device for connection](#Entering-parameters-for-authenticating-device-for-connection)
-    * [Initializing broadcast](#Initializing-broadcast)
-    * [Receiving broadcast message](#Receiving-broadcast-message)
+* [Getting Started](#Getting-Started)
+  *  [Creating device in console](#Creating-device-in-console)
+  *  [Running demo](#Running-demo)
+     *  [Entering parameters for authenticating device for connection](#Entering-parameters-for-authenticating-device-for-connection)
+     *  [Running demo for authenticated MQTT connection](#Running-demo-for-authenticated-MQTT-connection)
+     *  [Subscribing to topic](#Subscribing-to-topic)
+     *  [Publishing to topic](#Publishing-to-topic)
+     *  [Unsubscribing from topic](#Unsubscribing-from-topic)
+     *  [Running demo to close MQTT connection](#Running-demo-to-close-MQTT-connection)
 
-# Broadcast Communication
-## Overview
-The IoT Hub platform provides a broadcast communication topic. The server can publish a broadcast message by calling the broadcast communication API, which can be received by online devices that have subscribed to the broadcast topic under the same product. For more information, please see [Broadcast Communication](https://cloud.tencent.com/document/product/634/47333).
 
-## Broadcast topic
-* The broadcast communication topic is `$broadcast/rxd/${ProductId}/${DeviceName}`, where `ProductId` and `DeviceName` represent the product ID and device name respectively.
+# Getting Started
+This document describes how to create devices in the IoT Hub console and quickly try out device connection to IoT Hub over the MQTT protocol for message sending/receiving on the SDK demo.
 
+## Creating device in console
+
+Before connecting devices to the SDK, you need to create products and devices in the console and get the product ID, device name, device certificate (for certificate authentication), device private key (for certificate authentication), and device key (for key authentication), which are required for authentication of the devices when you connect them to the cloud. For more information, please see [Device Connection Preparations](https://cloud.tencent.com/document/product/634/14442).
+
+After a product is created successfully in the console, it has three permissions by default:
+
+```
+${productId}/${deviceName}/control  // Subscribe
+${productId}/${deviceName}/data     // Subscribe and publish
+${productId}/${deviceName}/event    // Publish
+```
+For more information on how to manipulate the topic permissions, please see [Permission List](https://cloud.tencent.com/document/product/634/14444).
 
 ## Running demo
-You can run [BroadcastSample.py](../../hub/sample/broadcast/example_broadcast.py) to try out broadcast message receiving by a device.
 
-#### Entering parameters for authenticating device for connection
-To try out broadcast message receiving, you need to create two devices and enter the information of the device created in the console in [device_info.json](../../hub/sample/device_info.json), such as the `auth_mode`, `productId`, `deviceName`, and `deviceSecret` fields of a key-authenticated device, as shown below:
+### Entering parameters for authenticating device for connection
+Enter the information of the device created in the console in [device_info.json](../../hub/sample/device_info.json), such as the `auth_mode`, `productId`, `deviceName`, and `deviceSecret` fields of a key-authenticated device, as shown below:
 ```
 {
   "auth_mode":"KEY",
   "productId":"xxx",
-  "deviceName":"test01",
+  "deviceName":"xxx",
   "key_deviceinfo":{
-    "deviceSecret":"xxxx"
+      "deviceSecret":"xxxx"
   }
 }
 ```
-You can create two configuration files, enter the information of the two created devices respectively, and modify the demo by importing their corresponding configuration files. Below is the sample code:
+
+#### Running demo for authenticated MQTT connection
+You can run the [MqttSample.py](../../hub/sample/mqtt/example_mqtt.py) demo to try out processes such as establishing an MQTT connection, subscribing to a topic, sending/receiving a message, and closing the connection. The log of running the demo is as follows:
 ```
-# Replace "hub/sample/device_info.json" with the configuration files of the created devices
-qcloud = QcloudHub(device_file="hub/sample/device_info.json", tls=True)
-logger = qcloud.logInit(qcloud.LoggerLevel.DEBUG, enable=True)
+2021-07-16 10:38:45,940.940 [log.py:35] - DEBUG - LoopThread thread enter
+2021-07-16 10:38:45,940.940 [log.py:35] - DEBUG - connect_async...8883
+2021-07-16 10:38:46,366.366 [client.py:2165] - DEBUG - Sending CONNECT (u1, p1, wr0, wq0, wf0, c1, k60) client_id=b'xxxx'
+2021-07-16 10:38:46,451.451 [client.py:2165] - DEBUG - Received CONNACK (0, 0)
+2021-07-16 10:38:46,452.452 [log.py:35] - DEBUG - on_connect:flags:0,rc:0,userdata:None
+2021-07-16 10:38:46,942.942 [client.py:2165] - DEBUG - Sending SUBSCRIBE (d0, m1) [(b'$sys/operation/result/xxx/xxx', 0)]
+2021-07-16 10:38:46,943.943 [log.py:35] - DEBUG - subscribe success topic:$sys/operation/result/xxx/xxx
+2021-07-16 10:38:46,944.944 [log.py:35] - DEBUG - pub topic:$sys/operation/xxx/xxx,payload:{'type': 'get', 'resource': ['time']},qos:0
+2021-07-16 10:38:46,945.945 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m2), 'b'$sys/operation/xxx/xxx'', ... (37 bytes)
+2021-07-16 10:38:46,947.947 [log.py:35] - DEBUG - publish success
+2021-07-16 10:38:46,947.947 [log.py:35] - DEBUG - on_publish:mid:2,userdata:None
+2021-07-16 10:38:47,026.026 [client.py:2165] - DEBUG - Received SUBACK
+2021-07-16 10:38:47,027.027 [log.py:35] - DEBUG - on_subscribe:mid:0,granted_qos:1,userdata:None
+2021-07-16 10:38:47,159.159 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$sys/operation/result/xxx/xxx', ...  (82 bytes)
+2021-07-16 10:38:47,349.349 [client.py:2165] - DEBUG - Sending UNSUBSCRIBE (d0, m3) [b'$sys/operation/result/xxx/xxx']
+2021-07-16 10:38:47,350.350 [log.py:35] - DEBUG - current time:2021-07-16 10:38:47
+2021-07-16 10:38:47,433.433 [client.py:2165] - DEBUG - Received UNSUBACK (Mid: 3)
+2021-07-16 10:38:47,434.434 [log.py:35] - DEBUG - on_unsubscribe:mid:3,userdata:None
+2021-07-16 10:38:48,352.352 [log.py:35] - DEBUG - disconnect
+2021-07-16 10:38:48,352.352 [client.py:2165] - DEBUG - Sending DISCONNECT
+2021-07-16 10:38:48,354.354 [log.py:35] - DEBUG - LoopThread thread exit
+2021-07-16 10:38:48,355.355 [log.py:35] - DEBUG - on_disconnect:rc:0,userdata:None
+```
+As can be seen from the output log, the demo is connected over MQTT successfully.
+```
+2021-07-16 10:38:45,940.940 [log.py:35] - DEBUG - connect_async...8883
+2021-07-16 10:38:46,366.366 [client.py:2165] - DEBUG - Sending CONNECT (u1, p1, wr0, wq0, wf0, c1, k60) client_id=b'xxxx'
+2021-07-16 10:38:46,451.451 [client.py:2165] - DEBUG - Received CONNACK (0, 0)
+2021-07-16 10:38:46,452.452 [log.py:35] - DEBUG - on_connect:flags:0,rc:0,userdata:None
 ```
 
-#### Initializing broadcast
-After running the demo, call the broadcast initialization API to subscribe to the relevant topic and then wait for the broadcast message.
-The `test01` device is initialized and waits for the broadcast message.
+#### Subscribing to topic
+As can be seen from the output log, the demo successfully subscribes to the system topic `$sys/operation/result/${productID}/${deviceName}` over MQTT.
 ```
-2021-07-20 19:43:09,109.109 [log.py:35] - DEBUG - LoopThread thread enter
-2021-07-20 19:43:09,119.119 [log.py:35] - DEBUG - connect_async (xxx.iotcloud.tencentdevices.com:8883)
-2021-07-20 19:43:09,516.516 [client.py:2165] - DEBUG - Sending CONNECT (u1, p1, wr0, wq0, wf0, c1, k60) client_id=b'xxxx'
-2021-07-20 19:43:09,573.573 [client.py:2165] - DEBUG - Received CONNACK (0, 0)
-2021-07-20 19:43:09,573.573 [log.py:35] - DEBUG - on_connect:flags:0,rc:0,userdata:None
-2021-07-20 19:43:10,112.112 [client.py:2165] - DEBUG - Sending SUBSCRIBE (d0, m1) [(b'$broadcast/rxd/xxx/test01', 0)]
-2021-07-20 19:43:10,113.113 [log.py:35] - DEBUG - subscribe success topic:$broadcast/rxd/xxx/test01
-2021-07-20 19:43:10,113.113 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:43:10,156.156 [client.py:2165] - DEBUG - Received SUBACK
-2021-07-20 19:43:10,157.157 [log.py:35] - DEBUG - on_subscribe:mid:0,granted_qos:1,userdata:None
-2021-07-20 19:43:11,115.115 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:43:12,118.118 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:43:13,119.119 [log.py:35] - DEBUG - broadcast wait
-```
-The `dev01` device is initialized and waits for the broadcast message.
-```
-2021-07-20 19:47:14,510.510 [log.py:35] - DEBUG - LoopThread thread enter
-2021-07-20 19:47:14,511.511 [log.py:35] - DEBUG - connect_async (xxx.iotcloud.tencentdevices.com:8883)
-2021-07-20 19:47:15,099.099 [client.py:2165] - DEBUG - Sending CONNECT (u1, p1, wr0, wq0, wf0, c1, k60) client_id=b'xxxx'
-2021-07-20 19:47:15,160.160 [client.py:2165] - DEBUG - Received CONNACK (0, 0)
-2021-07-20 19:47:15,161.161 [log.py:35] - DEBUG - on_connect:flags:0,rc:0,userdata:None
-2021-07-20 19:47:15,512.512 [client.py:2165] - DEBUG - Sending SUBSCRIBE (d0, m1) [(b'$broadcast/rxd/xxx/dev01', 0)]
-2021-07-20 19:47:15,514.514 [log.py:35] - DEBUG - subscribe success topic:$broadcast/rxd/xxx/dev01
-2021-07-20 19:47:15,514.514 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:47:15,561.561 [client.py:2165] - DEBUG - Received SUBACK
-2021-07-20 19:47:15,561.561 [log.py:35] - DEBUG - on_subscribe:mid:0,granted_qos:1,userdata:None
-2021-07-20 19:47:16,516.516 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:47:17,518.518 [log.py:35] - DEBUG - broadcast wait
+2021-07-16 10:38:46,942.942 [client.py:2165] - DEBUG - Sending SUBSCRIBE (d0, m1) [(b'$sys/operation/result/xxx/xxx', 0)]
+2021-07-16 10:38:46,943.943 [log.py:35] - DEBUG - subscribe success topic:$sys/operation/result/xxx/xxx
+2021-07-16 10:38:47,027.027 [log.py:35] - DEBUG - on_subscribe:mid:0,granted_qos:1,userdata:None
 ```
 
-#### Receiving broadcast message
-Call TencentCloud API `PublishBroadcastMessage` to send a broadcast message
-Go to [API Explorer](https://console.cloud.tencent.com/api/explorer?Product=iotcloud&Version=2018-06-14&Action=PublishBroadcastMessage&SignVersion=), enter the personal key and device parameter information, select **Online Call**, and send the request.
+#### Publishing to topic
+As can be seen from the output log, the demo publishes a message over MQTT successfully to the `$sys/operation/${productID}/${deviceName}` topic, and the server responds after receiving and processing the message.
+```
+2021-07-16 10:38:46,944.944 [log.py:35] - DEBUG - pub topic:$sys/operation/xxx/xxx,payload:{'type': 'get', 'resource': ['time']},qos:0
+2021-07-16 10:38:46,945.945 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m2), 'b'$sys/operation/xxx/xxx'', ... (37 bytes)
+2021-07-16 10:38:46,947.947 [log.py:35] - DEBUG - publish success
+2021-07-16 10:38:46,947.947 [log.py:35] - DEBUG - on_publish:mid:2,userdata:None
+2021-07-16 10:38:47,350.350 [log.py:35] - DEBUG - current time:2021-07-16 10:38:47
+```
 
-The `test01` device successfully receives the broadcast message.
+#### Unsubscribing from topic
+As can be seen from the output log, the demo unsubscribes from the topic after completing message publishing and receiving.
 ```
-2021-07-20 19:48:32,693.693 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:48:33,003.003 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$broadcast/rxd/xxx/test01', ...  (28 bytes)
-2021-07-20 19:48:33,013.013 [log.py:35] - DEBUG - on_broadcast_cb:payload:{'payload': 'broadcast test'},userdata:None
+2021-07-16 10:38:47,349.349 [client.py:2165] - DEBUG - Sending UNSUBSCRIBE (d0, m3) [b'$sys/operation/result/xxx/xxx']
+2021-07-16 10:38:47,433.433 [client.py:2165] - DEBUG - Received UNSUBACK (Mid: 3)
+2021-07-16 10:38:47,434.434 [log.py:35] - DEBUG - on_unsubscribe:mid:3,userdata:None
 ```
 
-The `dev01` device successfully receives the broadcast message.
+#### Running demo to close MQTT connection
+As can be seen from the output log, the demo disconnects from MQTT after completing all the tasks.
 ```
-2021-07-20 19:48:32,657.657 [log.py:35] - DEBUG - broadcast wait
-2021-07-20 19:48:33,002.002 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$broadcast/rxd/xxx/dev01', ...  (28 bytes)
-2021-07-20 19:48:33,013.013 [log.py:35] - DEBUG - on_broadcast_cb:payload:{'payload': 'broadcast test'},userdata:None
+2021-07-16 10:38:48,352.352 [log.py:35] - DEBUG - disconnect
+2021-07-16 10:38:48,352.352 [client.py:2165] - DEBUG - Sending DISCONNECT
+2021-07-16 10:38:48,354.354 [log.py:35] - DEBUG - LoopThread thread exit
+2021-07-16 10:38:48,355.355 [log.py:35] - DEBUG - on_disconnect:rc:0,userdata:None
 ```
