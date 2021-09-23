@@ -1,35 +1,83 @@
-* [IoT Explorer Device SDK for Python](#IoT-Explorer-Device-SDK-for-Python)
-  * [Prerequisites](#Prerequisites)
-  * [Project configuration](#Project-configuration)
-  * [Downloading the sample code of IoT Explorer SDK for Python demo](#Downloading-the-sample-code-of-IoT-Explorer-SDK-for-Python-demo)
-  * [Feature documentation](#Feature-documentation)
-  * [SDK API description](#SDK-API-description)
+* [API Description](#API-Description)
+  * [MQTT APIs](#MQTT-APIs)
+  * [Gateway APIs](#Gateway-APIs)
+  * [Data template APIs](#Data-template-APIs)
+  * [Dynamic registration APIs](#Dynamic-registration-APIs)
+  * [OTA APIs](#OTA-APIs)
+  * [Log APIs](#Log-APIs)
 
-# IoT Explorer Device SDK for Python
-Welcome to the IoT Explorer device SDK for Python.
+# API Description
+## MQTT APIs
 
-The IoT Explorer device SDK for Python works with the device data template defined by the platform to implement a framework for data interaction between devices and the cloud based on the data template protocol. You can quickly implement data interaction between devices and the platform as well as between devices and applications based on the framework. This document describes how to get and call the IoT Explorer SDK for Python. If you encounter any issues when using it, please [feel free to submit them at GitHub](https://github.com/tencentyun/iot-device-python/issues/new).
+| API | Description |
+| :-: | :-: |
+| connect | Establishes MQTT connection |
+| disconnect | Closes MQTT connection |
+| subscribe | Subscribes to MQTT |
+| unsubscribe | Unsubscribes from MQTT |
+| publish | Publishes message over MQTT |
+| registerMqttCallback | Registers MQTT callback function |
+| registerUserCallback | Registers user callback function |
+| isMqttConnected | Checks whether MQTT is normally connected |
+| getConnectState | Gets MQTT connection status |
+| setReconnectInterval | Sets MQTT reconnection attempt interval |
+| setMessageTimout | Sets message sending timeout period |
+| setKeepaliveInterval | Sets MQTT keepalive interval |
 
-## Prerequisites
-* Create a Tencent Cloud account and activate IoT Explorer in the Tencent Cloud console.
-* Create project products and devices in the console and get the product ID, device name, device certificate (for certificate authentication), device private key (for certificate authentication), and device key (for key authentication), which are required for authentication of the devices when you connect them to the cloud. For detailed directions, please see [Project Management](https://cloud.tencent.com/document/product/1081/40290), [Product Definition](https://cloud.tencent.com/document/product/1081/34739), and [Device Debugging](https://cloud.tencent.com/document/product/1081/34741).
+## Gateway APIs
+| API | Description |
+| :-: | :-: |
+| gatewayInit | Initializes gateway |
+| isSubdevStatusOnline | Determines whether subdevice is online |
+| updateSubdevStatus | Updates subdevice's online status |
+| gatewaySubdevGetConfigList | Gets subdevice list from configuration file |
+| gatewaySubdevOnline | Proxies subdevice connection |
+| gatewaySubdevOffline | Proxies subdevice disconnection |
+| gatewaySubdevBind | Binds subdevice |
+| gatewaySubdevUnbind | Unbinds subdevice |
+| gatewaySubdevSubscribe | Proxies subdevice subscription |
 
-## Project configuration
-The SDK can be installed through pip or through source code locally. For more information on how to connect, please see [SDK Connection Description](doc/SDK-Connection-Description.md).
+## Data template APIs
+| API | Description |
+| :-: | :-: |
+| templateInit | Initializes data template |
+| getEventsList | Gets device event list |
+| getActionList | Gets device action list |
+| getPropertyList | Gets device attribute list |
+| templateSetup | Parses data template |
+| templateEventPost | Reports event |
+| templateJsonConstructReportArray | Constructs JSON structure for reporting |
+| templateReportSysInfo | Reports device information |
+| templateControlReply | Replies to control message |
+| templateActionReply | Replies to action message |
+| templateGetStatus | Gets latest device status |
+| templateReport | Reports device attribute |
+| clearControl | Clears control |
+| templateDeinit | Terminates data template |
 
-## Downloading the code of IoT Explorer SDK for Python demo
-Download the complete code in the [repository](../../../). The sample code of the IoT Explorer SDK for Python demo is in the [iot-device-python/sample](../../../tree/master/sample) directory.
+## Dynamic registration APIs
+| API | Description |
+| :-: | :-: |
+| dynregDevice | Gets the dynamic registration information of device |
 
-## Feature documentation
-For more information on how to call the APIs, please see the demos of the following corresponding features.
+## OTA APIs
+| API | Description |
+| :-: | :-: |
+| otaInit | Initializes OTA |
+| otaIsFetching | Determines whether the download is in progress |
+| otaIsFetchFinished | Determines whether the download is completed |
+| otaReportUpgradeSuccess | Reports update success message |
+| otaReportUpgradeFail | Reports update failure message |
+| otaIoctlNumber | Gets the information of the downloaded firmware in `int` type, such as the size |
+| otaIoctlString | Gets the information of the downloaded firmware in `String` type, such as MD5 |
+| otaResetMd5 | Resets MD5 information |
+| otaMd5Update | Updates MD5 information |
+| httpInit | Initializes HTTP |
+| otaReportVersion | Reports the information of current firmware version |
+| otaDownloadStart | Starts firmware download |
+| otaFetchYield | Reads firmware |
 
-* [Controlling Device Connection and Disconnection](doc/Controlling-Device-Connection-and-Disconnection.md)
-* [Dynamic Registration](doc/Dynamic-Registration.md)
-* [Subscribing to and Unsubscribing from Topic](doc/Subscribing-to-and-Unsubscribing-from-Topic.md)
-* [Attribute Reporting](doc/Attribute-Reporting.md)
-* [Getting Latest Information Reported by Device](doc/Getting-Latest-Information-Reported-by-Device.md)
-* [Device Information Reporting](doc/Device-Information-Reporting.md)
-* [Clearing Control](doc/Clearing-Control.md)
-* [Event Reporting and Multi-Event Reporting](doc/Event-Reporting-and-Multi-Event-Reporting.md)
-* [Checking for Firmware Update](doc/Checking-for-Firmware-Update.md)
-* [Gateway Use Cases](doc/Gateway-Use-Cases.md)
+## Log APIs
+| API | Description |
+| :-: | :-: |
+| logInit | Initializes log |
