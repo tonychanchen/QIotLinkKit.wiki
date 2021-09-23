@@ -1,57 +1,87 @@
-* [Dynamic Registration Authentication](#Dynamic-Registration-Authentication)
-  * [Overview](#Overview)
-  * [Enabling dynamic registration in console](#Enabling-dynamic-registration-in-console)
-  * [Running demo for dynamic registration](#Running-demo-for-dynamic-registration)
+* [Getting Latest Information Reported by Device](#Getting-Latest-Information-Reported-by-Device)
+  * [Publishing to topic for getting latest information reported by device](#Publishing-to-topic-for-getting-latest-information-reported-by-device)
 
-# Dynamic Registration Authentication
-## Overview
-This feature assigns a unified key to all devices under the same product, and a device gets a device certificate/key through a registration request for authentication. You can burn the same configuration information for the same batch of devices. For more information on the dynamic registration request, please see [Dynamic Registration API Description](https://cloud.tencent.com/document/product/1081/47612).
+# Getting Latest Information Reported by Device
 
-If you enable automatic device creation in the console, you don't need to create devices in advance, but you must guarantee that device names are unique under the same product ID, which are generally unique device identifiers (such as MAC address). This method is more flexible. If you disable it in the console, you must create devices in advance and enter the same device names during dynamic registration, which is more secure but less convenient.
+When you create a product in the IoT Explorer console, a data template and some standard features will be generated for it by default. You can also customize the features. Such features are divided into three categories: attribute, event, and action. For more information on how to use a data template in the console, please see [Data Template](https://cloud.tencent.com/document/product/1081/44921).
 
-## Enabling dynamic registration in console
-To use the dynamic registration feature, you need to enable it when creating a product in the console and save the `productSecret` information of the product. The settings in the console are as shown below:
-![](https://main.qcloudimg.com/raw/a02f57cbe40f26ead94170396d78253c.jpg)
+After a data template is defined for a product, the device can report attributes and events according to the definitions in the data template, and you can also deliver remote control instructions to the device to modify its writable attributes. For more information on how to manage a data template, please see Product Definition. The data template protocol includes device attribute reporting, remote device control, device-reported latest information acquisition, device event reporting, and device action triggering. For more information on the corresponding definitions and the topics used by the cloud to deliver control instructions, please see [Thing Model Protocol](https://cloud.tencent.com/document/product/1081/34916).
 
-## Running demo for dynamic registration
-Before running the demo, you need to enter the product information obtained in the console in the [device_info.json](../../explorer/sample/device_info.json) file, with the device name to be generated in the `deviceName` field, `YOUR_DEVICE_SECRET` in the `deviceSecret` field, and the `productSecret` information generated during product creation in the console in the `productSecret` field.
+This document describes how to get the latest information reported by a device in a data template.
 
-You can run [DynregSample.py](../../explorer/sample/dynreg/example_dynreg.py) to call the `dynregDevice()` API for dynamic registration authentication. After the dynamic registration callback gets the key or certificate information of the corresponding device, it will be returned through the returned value of the API. Below is the sample code:
+## Publishing to topic for getting latest information reported by device 
 
-```
-from explorer.explorer import QcloudExplorer
+Run [TemplateSample.py](../../explorer/sample/template/example_template.py). After the device is connected successfully, it will initialize the data template and then call the async `templatGetStatus()` API to get the latest information. The obtained information will be notified to the registered callback function.
 
+Below is the sample code:
+```python
+# Call back message receipt
+def on_template_property(topic, qos, payload, userdata):
+    logger.debug("%s:params:%s,userdata:%s" % (sys._getframe().f_code.co_name, payload, userdata))
+
+    # save changed propertys
+    global g_property_params
+    g_property_params = payload
+
+    global g_control_msg_arrived
+    g_control_msg_arrived = True
+
+    # deal down stream and add your real value
+
+    reply_param = qcloud.ReplyPara()
+    reply_param.code = 0
+    reply_param.timeout_ms = 5 * 1000
+    reply_param.status_msg = '\0'
+
+    qcloud.templateControlReply(product_id, device_name, reply_param)
+    pass
+
+# Construct QcloudExplorer
 qcloud = QcloudExplorer(device_file="explorer/sample/device_info.json", tls=True)
+# Initialize the log
 logger = qcloud.logInit(qcloud.LoggerLevel.DEBUG, enable=True)
 
-ret, msg = qcloud.dynregDevice()
-if ret == 0:
-    logger.debug('dynamic register success, psk: {}'.format(msg))
-else:
-    logger.error('dynamic register fail, msg: {}'.format(msg))
+# Register the MQTT callback
+qcloud.registerMqttCallback(on_connect, on_disconnect,
+                            on_message, on_publish,
+                            on_subscribe, on_unsubscribe)
+# Get the product ID and device name
+product_id = qcloud.getProductID()
+device_name = qcloud.getDeviceName()
+
+# Connect to MQTT
+qcloud.connect()
+
+# Initialize the data template
+qcloud.templateInit(product_id, device_name, on_template_property,
+                        on_template_action, on_template_event, on_template_service)
+qcloud.templateSetup(product_id, device_name, "sample/template/template_config.json")
+
+# Get the latest information
+qcloud.templateGetStatus(product_id, device_name)
+
+# Disconnect from MQTT
+qcloud.disconnect()
 ```
 
-The following is the log of successful authentication for dynamic device registration.
+Observe the output log.
 ```
-dynamic register test success, psk: xxxxxxx
-2021-07-15 15:41:24,838.838 [log.py:35] - DEBUG - LoopThread thread enter
-2021-07-15 15:41:24,838.838 [log.py:35] - DEBUG - connect_async...8883
-2021-07-15 15:41:25,275.275 [client.py:2165] - DEBUG - Sending CONNECT (u1, p1, wr0, wq0, wf0, c1, k60) client_id=b'xxxxx'
-2021-07-15 15:41:25,332.332 [client.py:2165] - DEBUG - Received CONNACK (0, 0)
-2021-07-15 15:41:25,332.332 [log.py:35] - DEBUG - on_connect:flags:0,rc:0,userdata:None
-2021-07-15 15:41:25,840.840 [client.py:2165] - DEBUG - Sending SUBSCRIBE (d0, m1) [(b'$sys/operation/result/xxxx/xxxx', 0)]
-2021-07-15 15:41:25,840.840 [log.py:35] - DEBUG - subscribe success topic:$sys/operation/result/xxx/xxx
-2021-07-15 15:41:25,840.840 [log.py:35] - DEBUG - pub topic:$sys/operation/xxx/xxx,payload:{'type': 'get', 'resource': ['time']},qos:0
-2021-07-15 15:41:25,841.841 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m2), 'b'$sys/operation/xxx/xxx'', ... (37 bytes)
-2021-07-15 15:41:25,841.841 [log.py:35] - DEBUG - publish success
-2021-07-15 15:41:25,841.841 [log.py:35] - DEBUG - on_publish:mid:2,userdata:None
-2021-07-15 15:41:25,893.893 [client.py:2165] - DEBUG - Received SUBACK
-2021-07-15 15:41:25,893.893 [log.py:35] - DEBUG - on_subscribe:mid:0,granted_qos:1,userdata:None
-2021-07-15 15:41:25,910.910 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$sys/operation/result/xxx/xxx', ...  (82 bytes)
-2021-07-15 15:41:26,042.042 [log.py:35] - DEBUG - current time:2021-07-15 15:41:25
-2021-07-15 15:41:26,042.042 [log.py:35] - DEBUG - disconnect
-2021-07-15 15:41:26,042.042 [client.py:2165] - DEBUG - Sending DISCONNECT
-2021-07-15 15:41:26,043.043 [log.py:35] - DEBUG - on_disconnect:rc:0,userdata:None
-2021-07-15 15:41:26,043.043 [log.py:35] - DEBUG - LoopThread thread exit
+2021-07-21 16:16:46,271.271 [log.py:35] - DEBUG - [template report] {'method': 'report', 'clientToken': 'xxx-0', 'params': {'power_switch': 1, 'color': 1, 'brightness': 1, 'name': 'test'}}
+2021-07-21 16:16:46,272.272 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m5), 'b'$thing/up/property/xxx/dev1'', ... (127 bytes)
+2021-07-21 16:16:46,272.272 [log.py:35] - DEBUG - publish success
+2021-07-21 16:16:46,272.272 [log.py:35] - DEBUG - on_publish:mid:5,userdata:None
+2021-07-21 16:16:46,373.373 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$thing/down/property/xxx/dev1', ...  (82 bytes)
+2021-07-21 16:16:46,373.373 [log.py:35] - DEBUG - on_template_property:params:{'method': 'report_reply', 'clientToken': 'xxx-0', 'code': 0, 'status': 'success'},userdata:None
+2021-07-21 16:16:46,373.373 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m6), 'b'$thing/up/property/xxx/dev1'', ... (52 bytes)
+2021-07-21 16:16:46,374.374 [log.py:35] - DEBUG - publish success
+2021-07-21 16:16:46,374.374 [log.py:35] - DEBUG - on_publish:mid:6,userdata:None
+2021-07-21 16:16:48,930.930 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m7), 'b'$thing/up/property/xxx/dev1'', ... (55 bytes)
+2021-07-21 16:16:48,931.931 [log.py:35] - DEBUG - publish success
+2021-07-21 16:16:48,931.931 [log.py:35] - DEBUG - on_publish:mid:7,userdata:None
+2021-07-21 16:16:49,023.023 [client.py:2165] - DEBUG - Received PUBLISH (d0, q0, r0, m0), '$thing/down/property/xxx/dev1', ...  (164 bytes)
+2021-07-21 16:16:49,023.023 [log.py:35] - DEBUG - on_template_property:params:{'method': 'get_status_reply', 'clientToken': 'xxx-1', 'code': 0, 'status': 'success', 'data': {'reported': {'name': 'test', 'power_switch': 1, 'color': 1, 'brightness': 1}}},userdata:None
+2021-07-21 16:16:49,023.023 [client.py:2165] - DEBUG - Sending PUBLISH (d0, q0, r0, m8), 'b'$thing/up/property/xxx/dev1'', ... (62 bytes)
+2021-07-21 16:16:49,024.024 [log.py:35] - DEBUG - publish success
+2021-07-21 16:16:49,024.024 [log.py:35] - DEBUG - on_publish:mid:8,userdata:None
 ```
-As can be seen, the dynamic registration is successful, the device key is obtained, the MQTT is connected successfully, the NTP time is synced, and the `deviceSecret` field is updated in the [device_info.json](../../explorer/sample/device_info.json) configuration file.
+As can be seen from the log, after the demo is started, it first reports an attribute message, where the value of the `name` field is `test` and the values of the `power_switch` and other fields are all `1`. The field values obtained by getting the latest information reported by the device are exactly the same as those reported. In addition, you can also view the corresponding latest values of the device attributes in the console, which you will find the same as the attribute values in the `data` parameter of the received subscription message. For more information on how to view the device attributes and debug devices online, please see [Device Debugging](https://cloud.tencent.com/document/product/1081/34741).
