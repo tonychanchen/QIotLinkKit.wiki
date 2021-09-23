@@ -1,4 +1,4 @@
-* [Dynamic Registration Authentication](#Dynamic-Registration-Authentication)
+* [Dynamic Registration Authentication](#Dynamic Registration Authentication)
   * [Overview](#Overview)
   * [Enabling dynamic registration in console](#Enabling-dynamic-registration-in-console)
   * [Running demo for dynamic registration](#Running-demo-for-dynamic-registration)
